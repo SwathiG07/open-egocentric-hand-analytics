@@ -106,10 +106,12 @@ After a video finishes processing, a new subfolder is created in `output/` conta
 | `motion_statistics.json` | Velocity, displacement, and directional statistics |
 | `pseudo_imu.json` | Pseudo-IMU acceleration, jerk, and motion energy measurements |
 | `actions.json` | Semantic action predictions per frame |
-| `task_summary.json` / `.txt` | High-level semantic task labels over time |
+| `task_summary.json` | JSON format of high-level semantic task labels over time |
+| `task_summary.txt` | Plain text format of high-level semantic task labels over time |
 | `combined_dataset.csv` | Massive flattened CSV containing all frame data combined |
 | `dataset.h5` | HDF5 binary tensor archive for deep learning dataset loading |
-| `manifest.json` / `metadata.json` | System processing metadata and summary metrics |
+| `manifest.json` | Core system processing metadata and file mapping |
+| `metadata.json` | Execution metrics and pipeline configuration summary |
 | `summary_report.txt` | Human-readable text report of the processing pipeline |
 
 ---
