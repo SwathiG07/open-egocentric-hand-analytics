@@ -95,14 +95,22 @@ After a video finishes processing, a new subfolder is created in `output/` conta
 | File | Contents |
 |------|----------|
 | `visualization.mp4` | The final rendered video with bounding boxes, trajectories, and labels |
-| `depth.mp4` | The rendered monocular depth map video |
+| `depth.mp4` | The rendered monocular depth map video (if enabled) |
 | `rgb.mp4` | The cleanly extracted raw original video used for syncing |
+| `rgb_frames/` | Directory containing all individual extracted raw frames |
 | `hand_keypoints_2d.json` | 2D pixel coordinates of all hand landmarks per frame |
 | `hand_keypoints_3d.json` | 3D world coordinates of all hand landmarks per frame |
-| `object_detections.json` | Bounding boxes and confidence scores for all detected objects |
-| `interactions.json` | Hand-object contact states and interaction labels |
-| `motion_statistics.json` | Pseudo-IMU acceleration, velocity, and motion energy charts |
-| `task_recognition.json` | High-level semantic task labels over time |
+| `object_annotations.json` | Bounding boxes and confidence scores for all detected objects |
+| `hand_object_interactions.json` | Hand-object contact states and interaction labels |
+| `trajectories.json` | Frame-by-frame 2D spatial trajectories for hands and objects |
+| `motion_statistics.json` | Velocity, displacement, and directional statistics |
+| `pseudo_imu.json` | Pseudo-IMU acceleration, jerk, and motion energy measurements |
+| `actions.json` | Semantic action predictions per frame |
+| `task_summary.json` / `.txt` | High-level semantic task labels over time |
+| `combined_dataset.csv` | Massive flattened CSV containing all frame data combined |
+| `dataset.h5` | HDF5 binary tensor archive for deep learning dataset loading |
+| `manifest.json` / `metadata.json` | System processing metadata and summary metrics |
+| `summary_report.txt` | Human-readable text report of the processing pipeline |
 
 ---
 
