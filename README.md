@@ -48,25 +48,19 @@ pip install -r requirements.txt
 
 ## Usage
 
+The easiest and most powerful way to use the software is through the beautiful interactive Web Dashboard.
+
 ```bash
-python main.py --video path/to/video.mp4
+python app.py
 ```
+Then open your browser to **http://127.0.0.1:5000**. From the dashboard, you can upload videos, watch the AI process them in real-time, and scrub through the final synchronized playback of Original, Depth, and AI videos with dynamic graphs.
 
-### Optional arguments
+### Command Line (CLI) Usage
 
-| Flag | Description | Default |
-|------|-------------|---------|
-| `--video` | Path to input video file | *(required)* |
-| `--output` | Output directory | `output/session_001/` |
-| `--frame-skip` | Process every N-th frame | `1` (every frame) |
-| `--mode` | `fast` live analysis or `export` dataset mode | `fast` |
-| `--skip_depth` | Skip the depth-estimation stage | off |
-| `--frame-skip` | Keep for compatibility; module stages still use live preview throttling | `1` |
-
-### Example
+If you prefer to run the pipeline strictly in the terminal without the UI:
 
 ```bash
-python main.py --video data/sample.mp4 --output output/test_run/ --frame-skip 3
+python main.py --video path/to/video.mp4 --output output/my_video/
 ```
 
 ---
@@ -74,41 +68,41 @@ python main.py --video data/sample.mp4 --output output/test_run/ --frame-skip 3
 ## Project Structure
 
 ```
-open_hand_intelligence/
-├── main.py                          # Pipeline orchestrator
+open-egocentric-hand-analytics/
+├── app.py                           # Web Server & Dashboard UI
+├── main.py                          # Pipeline CLI orchestrator
 ├── config.py                        # Central configuration
 ├── requirements.txt                 # Pinned dependencies
-├── README.md                        # This file
+├── static/ & templates/             # Dashboard HTML, CSS, JS
 ├── modules/
-│   ├── __init__.py
 │   ├── rgb_extractor.py             # Video frame extraction
 │   ├── hand_tracker.py              # MediaPipe hand landmarks
-│   ├── object_detector.py           # YOLOv11-nano detection
-│   ├── interaction_analyzer.py      # Hand-object IoU analysis
-│   ├── depth_estimator.py           # Depth-Anything-V2 monocular depth
-│   ├── trajectory_generator.py      # Hand trajectory interpolation
-│   ├── motion_analyzer.py           # Velocity & grasp analysis
-│   ├── task_recognizer.py           # Action labelling
-│   ├── visualizer.py                # Annotation rendering & Rerun
-│   └── dataset_exporter.py          # HDF5 + CSV export
-└── output/                          # Generated datasets
+│   ├── object_detector.py           # YOLOv11 object detection
+│   ├── interaction_analyzer.py      # Hand-object interaction logic
+│   ├── depth_estimator.py           # Depth-Anything-V2 depth mapping
+│   ├── trajectory_generator.py      # Motion trajectories & Pseudo-IMU
+│   ├── task_recognizer.py           # Semantic action recognition
+│   └── visualizer.py                # Final annotation video rendering
+└── output/                          # Generated outputs & JSON metrics
 ```
 
 ---
 
-## Output
+## Output Folder Structure
 
-After a successful run, the output directory will contain:
+After a video finishes processing, a new subfolder is created in `output/` containing all the raw metrics and generated videos.
 
 | File | Contents |
 |------|----------|
-| `combined_dataset.csv` | Per-frame summary (hands, objects, actions) |
-| `dataset.h5` | Dense tensors (RGB frames, depth maps, landmarks) |
-| `task_summary.json` / `task_summary.txt` | Human-readable task summary |
-
-Web UI notes:
-- The `Live Webcam` button opens a local camera preview.
-- `Start Analysis` on webcam mode captures a short clip, uploads it, and then runs the full pipeline.
+| `visualization.mp4` | The final rendered video with bounding boxes, trajectories, and labels |
+| `depth.mp4` | The rendered monocular depth map video |
+| `rgb.mp4` | The cleanly extracted raw original video used for syncing |
+| `hand_keypoints_2d.json` | 2D pixel coordinates of all hand landmarks per frame |
+| `hand_keypoints_3d.json` | 3D world coordinates of all hand landmarks per frame |
+| `object_detections.json` | Bounding boxes and confidence scores for all detected objects |
+| `interactions.json` | Hand-object contact states and interaction labels |
+| `motion_statistics.json` | Pseudo-IMU acceleration, velocity, and motion energy charts |
+| `task_recognition.json` | High-level semantic task labels over time |
 
 ---
 
