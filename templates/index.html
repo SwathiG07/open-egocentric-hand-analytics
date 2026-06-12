@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Open Hand Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- ═══════════════════════════════ APP SHELL ════════════════════════════════ -->
+<div class="shell">
+
+  <!-- ── TOP BAR ─────────────────────────────────────────────────────────── -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <i class="fa-solid fa-hand-sparkles brand-icon"></i>
+      <span class="brand-name">Open Hand Intelligence</span>
+      <span class="brand-badge">AI PLATFORM</span>
+    </div>
+
+    <div class="topbar-center">
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+        <span class="progress-label" id="progress-label">Idle</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="session-pill" id="session-pill">
+        <span class="dot dot-idle" id="status-dot"></span>
+        <span id="status-text">Ready</span>
+      </div>
+      <button class="tb-btn" title="Settings"><i class="fa-solid fa-gear"></i></button>
+      <button class="tb-btn" title="Export" id="btn-export"><i class="fa-solid fa-file-export"></i></button>
+    </div>
+  </header>
+
+  <!-- ── BODY (sidebar + dashboard) ────────────────────────────────────────── -->
+  <div class="body">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sb-section">
+        <p class="sb-label">INPUT SOURCE</p>
+        <div class="upload-zone" id="upload-zone">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>Upload Video</span>
+          <input type="file" id="video-input" accept="video/*" hidden>
+        </div>
+        <div class="file-chip hidden" id="file-chip">
+          <i class="fa-solid fa-film"></i>
+          <span id="file-name" class="chip-name">file.mp4</span>
+          <button id="clear-file" class="chip-close"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <button class="sb-btn sb-btn-secondary" id="btn-webcam">
+          <i class="fa-solid fa-camera"></i> Live Webcam
+        </button>
+      </div>
+
+      <div class="sb-section sb-controls">
+        <p class="sb-label">ENGINE</p>
+        <button class="sb-btn sb-btn-primary" id="btn-start">
+          <i class="fa-solid fa-play"></i> Start Analysis
+        </button>
+        <button class="sb-btn sb-btn-danger" id="btn-stop" disabled>
+          <i class="fa-solid fa-stop"></i> Force Stop
+        </button>
+      </div>
+
+      <div class="sb-section" style="flex:1; overflow:hidden;">
+        <p class="sb-label">MODULES</p>
+        <ul class="module-list" id="module-list">
+          <li id="m-RGB_Extractor">        <span class="m-dot"></span><span>RGB Extractor</span>       </li>
+          <li id="m-Hand_Tracker">         <span class="m-dot"></span><span>Hand Tracker</span>        </li>
+          <li id="m-Object_Detector">      <span class="m-dot"></span><span>Object Detector</span>     </li>
+          <li id="m-Depth_Estimator">      <span class="m-dot"></span><span>Depth Estimator</span>     </li>
+          <li id="m-Interaction_Analyzer"> <span class="m-dot"></span><span>Interaction Analyzer</span></li>
+          <li id="m-Trajectory_Generator"> <span class="m-dot"></span><span>Trajectory Gen.</span>     </li>
+          <li id="m-Motion_Analyzer">      <span class="m-dot"></span><span>Motion Analyzer</span>     </li>
+          <li id="m-Task_Recognizer">      <span class="m-dot"></span><span>Task Recognizer</span>     </li>
+          <li id="m-Semantic_Action">      <span class="m-dot"></span><span>Semantic Action Engine</span></li>
+          <li id="m-Visualizer">           <span class="m-dot"></span><span>Visualizer</span>          </li>
+          <li id="m-Dataset_Exporter">     <span class="m-dot"></span><span>Dataset Exporter</span>    </li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- MAIN DASHBOARD -->
+    <main class="dashboard">
+
+      <!-- ROW 1 — Dual Video -->
+      <section class="row row-videos">
+        <div class="video-card glass">
+          <div class="vc-header">
+            <i class="fa-solid fa-film icon-cyan"></i>
+            <span>Original Feed</span>
+          </div>
+          <div class="vc-body" id="vc-orig">
+            <div class="vc-placeholder" id="ph-orig">
+              <i class="fa-solid fa-eye-slash"></i>
+              <p>No video loaded</p>
+            </div>
+            <video id="vid-orig" controls class="hidden"></video>
+          </div>
+        </div>
+
+        <div class="video-card glass">
+          <div class="vc-header" style="display: flex; align-items: center; gap: 10px;">
+            <i class="fa-solid fa-microchip icon-purple"></i>
+            <span>Interaction Analysis Stream</span>
+            <span class="badge-live" id="badge-live" style="display:none">LIVE</span>
+            <span id="current-task-badge" style="margin-left: 10px; font-weight: bold; color: var(--purple-glow); display: none;"></span>
+            <button class="hdr-btn hidden" id="btn-toggle-traj" style="margin-left: auto;">Trajectories: OFF</button>
+            <a href="#" class="sb-btn sb-btn-primary hidden" id="btn-download-dataset" style="padding: 6px 12px; font-size: 0.85rem; text-decoration: none;" download="combined_dataset.csv"><i class="fa-solid fa-download"></i> CSV</a>
+          </div>
+          <div class="vc-body" id="vc-ai" style="position: relative;">
+            <div class="vc-placeholder" id="ph-ai">
+              <i class="fa-solid fa-microchip"></i>
+              <p>AI stream pending</p>
+            </div>
+            <img id="img-ai" class="live-preview hidden" alt="Live AI Frame" style="width: 100%; height: 100%; object-fit: contain;" />
+            <video id="vid-ai" class="hidden" controls playsinline style="width: 100%; height: 100%; object-fit: contain;"></video>
+            <canvas id="canvas-traj" class="hidden" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"></canvas>
+          </div>
+        </div>
+
+        <div class="video-card glass" id="depth-panel">
+          <div class="vc-header">
+            <i class="fa-solid fa-layer-group icon-cyan"></i> Depth Analysis
+            <button class="hdr-btn" id="btn-depth-mode" style="margin-left: auto;">Overlay: OFF</button>
+            <span class="badge-live hidden" id="depth-live">LIVE</span>
+          </div>
+          <div class="vc-body" style="position: relative;">
+            <div class="vc-placeholder" id="ph-depth">
+              <i class="fa-solid fa-cube"></i>
+              <p>Depth stream pending</p>
+            </div>
+            <img id="vid-depth-live" class="live-preview hidden" alt="Live Depth Frame" style="width: 100%; height: 100%; object-fit: contain;" />
+            <video id="vid-depth" class="hidden" controls playsinline style="width: 100%; height: 100%; object-fit: contain;"></video>
+            
+            <!-- Overlay metrics -->
+            <div id="depth-metrics-overlay" class="depth-metrics hidden">
+              <div class="dm-row"><span class="dm-label">Avg Depth:</span> <span id="dm-avg" class="dm-val">-</span></div>
+              <div class="dm-row"><span class="dm-label">Scene:</span> <span id="dm-scene" class="dm-val">-</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROW 2 — Live stat cards -->
+      <section class="row row-stats">
+        <div class="stat-card glass">
+          <div class="stat-icon-wrap cyan-glow"><i class="fa-solid fa-hands"></i></div>
+          <div class="stat-info">
+            <p class="stat-title">Hand Tracking</p>
+            <p class="stat-val" id="sv-hands">–</p>
+          </div>
+        </div>
+        <div class="stat-card glass">
+          <div class="stat-icon-wrap purple-glow"><i class="fa-solid fa-cube"></i></div>
+          <div class="stat-info">
+            <p class="stat-title">Objects Detected</p>
+            <p class="stat-val" id="sv-objects">–</p>
+          </div>
+        </div>
+        <div class="stat-card glass">
+          <div class="stat-icon-wrap green-glow"><i class="fa-solid fa-link"></i></div>
+          <div class="stat-info">
+            <p class="stat-title">Interactions</p>
+            <p class="stat-val" id="sv-interactions">Idle</p>
+          </div>
+        </div>
+        <div class="stat-card glass highlight-card">
+          <div class="stat-icon-wrap orange-glow"><i class="fa-solid fa-bolt"></i></div>
+          <div class="stat-info">
+            <p class="stat-title">Current Activity</p>
+            <p class="stat-val orange-text" id="sv-activity">NONE</p>
+          </div>
+        </div>
+        <div class="stat-card glass" style="border-color: rgba(0,229,255,0.4)">
+          <div class="stat-icon-wrap cyan-glow"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+          <div class="stat-info">
+            <p class="stat-title">Semantic Action</p>
+            <p class="stat-val" id="sv-semantic" style="color: var(--cyan)">Waiting...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROW 3 — Timeline + Event Log -->
+      <section class="row row-temporal">
+        <div class="timeline-card glass">
+          <div class="card-header collapsible" onclick="this.parentElement.classList.toggle('collapsed')">
+            <i class="fa-solid fa-timeline"></i> Pipeline Timeline
+          </div>
+          <div class="timeline-body">
+            <div class="tl-bar-wrap">
+              <div class="tl-bar-track"><div class="tl-bar-fill" id="tl-fill" style="width:0%"></div></div>
+              <span class="tl-pct" id="tl-pct">0%</span>
+            </div>
+            <div class="tl-stages" id="tl-stages">
+              <span class="tl-stage-item" id="tl-current">Awaiting input…</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="active-objs-card glass" id="active-objs-panel">
+          <div class="card-header collapsible" onclick="this.parentElement.classList.toggle('collapsed')">
+            <i class="fa-solid fa-cube icon-purple"></i> 
+            <span>Active Objects</span>
+          </div>
+          <div class="active-objs-body" id="active-objs-body">
+            <div class="vc-placeholder" style="flex: 1; min-height: 50px; font-size: 0.75rem;">
+              <p>No active objects</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="active-objs-card glass" id="active-ints-panel">
+          <div class="card-header collapsible" onclick="this.parentElement.classList.toggle('collapsed')">
+            <i class="fa-solid fa-link icon-green"></i> 
+            <span>Active Interactions</span>
+          </div>
+          <div class="active-objs-body" id="active-ints-body">
+            <div class="vc-placeholder" style="flex: 1; min-height: 50px; font-size: 0.75rem;">
+              <p>No active interactions</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="log-card glass" id="annotation-panel">
+          <div class="card-header collapsible" onclick="this.parentElement.classList.toggle('collapsed')">
+            <i class="fa-solid fa-stream icon-cyan"></i> 
+            <span>Live Annotation Timeline</span>
+            <span class="ann-live-dot" id="ann-live-dot"></span>
+            <span class="ann-count" id="ann-count">0 events</span>
+            <button class="hdr-btn" id="btn-clear-log">Clear</button>
+          </div>
+          <div class="log-body" id="log-body">
+            <div class="ann-entry ann-sys">
+              <span class="ann-time">[SYS]</span>
+              <span class="ann-desc">Annotation timeline ready. Start analysis to see live events.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROW 4 — Motion + Session Summary -->
+      <section class="row row-analytics">
+        <div class="analytics-card glass">
+          <div class="card-header collapsible" onclick="this.parentElement.classList.toggle('collapsed')"><i class="fa-solid fa-chart-line"></i> Motion Analytics</div>
+          <div class="analytics-body">
+            <div class="a-row"><span>Left Velocity</span><strong id="av-vel-l">0.00 m/s</strong></div>
+            <div class="a-row"><span>Right Velocity</span><strong id="av-vel-r">0.00 m/s</strong></div>
+            <div class="a-row"><span>Motion Intensity</span><strong id="av-intensity">Low</strong></div>
+          </div>
+        </div>
+        <div class="analytics-card glass">
+          <div class="card-header collapsible" onclick="this.parentElement.classList.toggle('collapsed')"><i class="fa-solid fa-database"></i> Session Summary</div>
+          <div class="analytics-body">
+            <div class="a-row"><span>Primary Task</span><strong id="ss-task">Pending</strong></div>
+            <div class="a-row"><span>Frames Processed</span><strong id="ss-frames">0</strong></div>
+            <div class="a-row"><span>Unique Objects</span><strong id="ss-objects">0</strong></div>
+            <div class="a-row"><span>Activities Found</span><strong id="ss-actions">0</strong></div>
+          </div>
+      </section>
+
+      <!-- ROW 5 — Pseudo IMU Charts -->
+      <section class="row row-charts">
+        <div class="chart-card glass" style="flex: 1; min-height: 250px;">
+          <div class="card-header collapsible" onclick="this.parentElement.classList.toggle('collapsed')"><i class="fa-solid fa-wave-square icon-purple"></i> Acceleration (X/Y/Z)</div>
+          <div class="chart-body" style="position: relative; height: 100%; width: 100%; padding: 10px;">
+            <canvas id="chart-accel"></canvas>
+          </div>
+        </div>
+        <div class="chart-card glass" style="flex: 1; min-height: 250px;">
+          <div class="card-header collapsible" onclick="this.parentElement.classList.toggle('collapsed')"><i class="fa-solid fa-water icon-cyan"></i> Velocity (X/Y/Z)</div>
+          <div class="chart-body" style="position: relative; height: 100%; width: 100%; padding: 10px;">
+            <canvas id="chart-vel"></canvas>
+          </div>
+        </div>
+        <div class="chart-card glass" style="flex: 1; min-height: 250px;">
+          <div class="card-header collapsible" onclick="this.parentElement.classList.toggle('collapsed')"><i class="fa-solid fa-bolt icon-orange"></i> Motion Energy</div>
+          <div class="chart-body" style="position: relative; height: 100%; width: 100%; padding: 10px;">
+            <canvas id="chart-energy"></canvas>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div><!-- /body -->
+</div><!-- /shell -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.6.1/socket.io.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

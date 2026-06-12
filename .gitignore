@@ -1,0 +1,37 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# Output directories and logs
+output/
+output_demo_fix/
+output_final_test/
+*.log
+
+# Large video files
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# Machine learning model weights
+*.pt
+*.pth
+*.onnx
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# IDEs and Editors
+.vscode/
+.idea/
+
+# Uploads and temp data
+uploads/
