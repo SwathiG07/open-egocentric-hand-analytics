@@ -297,7 +297,8 @@ def start_server(port: int = 5000):
     logging.getLogger('werkzeug').setLevel(logging.ERROR)
 
     threading.Timer(1.5, lambda: webbrowser.open(url)).start()
-    socketio.run(app, host='127.0.0.1', port=port,
+    port = int(os.environ.get('PORT', 5000))
+    socketio.run(app, host='0.0.0.0', port=port,
                  debug=False, use_reloader=False,
                  allow_unsafe_werkzeug=True)
 

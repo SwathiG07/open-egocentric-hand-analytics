@@ -63,6 +63,23 @@ If you prefer to run the pipeline strictly in the terminal without the UI:
 python main.py --video path/to/video.mp4 --output output/my_video/
 ```
 
+To run the pipeline generating only the skeleton (without bounding boxes):
+```bash
+python main.py --video path/to/video.mp4 --skeleton-only
+```
+
+---
+
+## Cloud Deployment (Render)
+
+This repository is pre-configured for one-click deployment on **Render.com**. 
+Note: Due to massive dependencies (PyTorch/YOLO) and background processing tasks, this project **cannot** be deployed to Serverless platforms like Vercel or Heroku Free Tier.
+
+1. Create an account on [Render.com](https://render.com/).
+2. Click **New +** and select **Blueprint**.
+3. Connect your GitHub repository. Render will automatically read the `render.yaml` and `Dockerfile` to configure the environment.
+4. Ensure you select a **Starter** or **Standard** tier (512MB RAM minimum, 2GB recommended for PyTorch).
+
 ---
 
 ## Project Structure
@@ -82,7 +99,8 @@ open-egocentric-hand-analytics/
 │   ├── depth_estimator.py           # Depth-Anything-V2 depth mapping
 │   ├── trajectory_generator.py      # Motion trajectories & Pseudo-IMU
 │   ├── task_recognizer.py           # Semantic action recognition
-│   └── visualizer.py                # Final annotation video rendering
+│   ├── visualizer.py                # Final annotation video rendering
+│   └── visualizer_skeleton.py       # Skeleton-only alternative renderer
 └── output/                          # Generated outputs & JSON metrics
 ```
 
@@ -95,6 +113,7 @@ After a video finishes processing, a new subfolder is created in `output/` conta
 | File | Contents |
 |------|----------|
 | `visualization.mp4` | The final rendered video with bounding boxes, trajectories, and labels |
+| `visualization_skeleton.mp4` | Alternative output video containing ONLY the 21-point hand skeletons |
 | `depth.mp4` | The rendered monocular depth map video (if enabled) |
 | `rgb.mp4` | The cleanly extracted raw original video used for syncing |
 | `rgb_frames/` | Directory containing all individual extracted raw frames |
