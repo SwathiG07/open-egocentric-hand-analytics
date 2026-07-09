@@ -14,6 +14,7 @@ from modules.trajectory_generator import TrajectoryGenerator
 from modules.motion_analyzer import MotionAnalyzer
 from modules.task_recognizer import TaskRecognizer
 from modules.visualizer import Visualizer
+from modules.visualizer_skeleton import VisualizerSkeleton
 from modules.dataset_exporter import DatasetExporter
 
 
@@ -37,6 +38,7 @@ def main():
     parser.add_argument("--mode", type=str, choices=["fast", "export"], default="fast",
                         help="Fast live analysis or full dataset export mode")
     parser.add_argument("--skip_depth", action="store_true", help="Skip depth estimation (heavy CPU process)")
+    parser.add_argument("--skeleton-only", action="store_true", help="Use skeleton-only visualizer (no bounding boxes)")
     parser.add_argument("--visualize_only", action="store_true", help="Re-run visualization on existing outputs")
     args = parser.parse_args()
 
@@ -132,8 +134,12 @@ def main():
     task = TaskRecognizer(config)
     run_step("Task Recognizer", task.recognize, inter_json, motion_json, traj_json, metadata)
 
-    viz = Visualizer(config)
-    run_step("Visualizer", viz.create_visualization, rgb_dir, all_json_paths, session_dir, metadata, depth_maps)
+    if args.skeleton_only:
+        viz = VisualizerSkeleton(config)
+        run_step("Visualizer (Skeleton Only)", viz.create_visualization, rgb_dir, all_json_paths, session_dir, metadata, depth_maps)
+    else:
+        viz = Visualizer(config)
+        run_step("Visualizer", viz.create_visualization, rgb_dir, all_json_paths, session_dir, metadata, depth_maps)
 
     exp = DatasetExporter(config)
     run_step("Dataset Exporter", exp.export, session_dir, config)

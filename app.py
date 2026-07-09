@@ -28,8 +28,13 @@ from modules.motion_analyzer import MotionAnalyzer
 from modules.task_recognizer import TaskRecognizer
 from modules.semantic_action_engine import SemanticActionEngine
 from modules.visualizer import Visualizer
+from modules.visualizer_skeleton import VisualizerSkeleton
 from modules.dataset_exporter import DatasetExporter
 from modules.live_stream import set_emitter
+
+
+from annotation_reviewer_blueprint import annotation_bp
+
 
 # ── Flask / SocketIO setup ─────────────────────────────────────────────────────
 app = Flask(__name__)
@@ -37,6 +42,8 @@ app.config['SECRET_KEY'] = 'open-hand-intelligence-secret'
 app.config['UPLOAD_FOLDER'] = 'uploads'
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 os.makedirs('output', exist_ok=True)
+
+app.register_blueprint(annotation_bp)
 
 # async_mode='threading' avoids eventlet/gevent monkey-patching issues on Windows
 socketio = SocketIO(app, async_mode='threading', cors_allowed_origins='*', ping_timeout=120, ping_interval=60)
@@ -62,7 +69,7 @@ def _status(module_name: str, status: str, detail: str = ""):
 
 # ── Pipeline runner (background thread) ───────────────────────────────────────
 
-def run_pipeline(video_path: str, output_dir: str):
+def run_pipeline(video_path: str, output_dir: str, skeleton_only: bool = False):
     """
     Runs the complete 10-module pipeline sequentially.
     Arguments passed to each module match the EXACT signatures in their source.
@@ -114,7 +121,9 @@ def run_pipeline(video_path: str, output_dir: str):
             ("Motion Analyzer",      lambda c: (MotionAnalyzer(c).analyze,        (traj_json, metadata, hand_json))),
             ("Task Recognizer",      lambda c: (TaskRecognizer(c).recognize,      (inter_json, motion_json, traj_json, metadata))),
             ("Semantic Action Engine", lambda c: (SemanticActionEngine(c).generate, (inter_json, motion_json, action_json, metadata))),
-            ("Visualizer",           lambda c: (Visualizer(c).create_visualization, (rgb_dir, all_json_paths, output_dir, metadata, state["depth_maps"]))),
+            ("Visualizer" if not skeleton_only else "Visualizer (Skeleton)", 
+             lambda c: (Visualizer(c).create_visualization if not skeleton_only else VisualizerSkeleton(c).create_visualization, 
+                        (rgb_dir, all_json_paths, output_dir, metadata, state["depth_maps"]))),
             ("Dataset Exporter",     lambda c: (DatasetExporter(c).export,        (output_dir, config))),
         ]
 
@@ -131,7 +140,7 @@ def run_pipeline(video_path: str, output_dir: str):
                 func, args = factory(config)
                 
                 # Dynamic arg injection for Visualizer
-                if name == "Visualizer":
+                if "Visualizer" in name:
                     args = (rgb_dir, all_json_paths, output_dir, metadata, state["depth_maps"])
                     
                 res = func(*args)
@@ -152,7 +161,7 @@ def run_pipeline(video_path: str, output_dir: str):
                     if isinstance(res, tuple) and len(res) == 4:
                         state["depth_maps"] = res[3]
 
-                if name == "Visualizer" and isinstance(res, str):
+                if "Visualizer" in name and isinstance(res, str):
                     state["visualization_video"] = res
 
                 elapsed = time.time() - t0
@@ -169,7 +178,8 @@ def run_pipeline(video_path: str, output_dir: str):
         session_name = os.path.basename(os.path.normpath(output_dir))
         visualization_path = None
         if state.get("visualization_video") and os.path.exists(state["visualization_video"]):
-            visualization_path = f"/output/{session_name}/visualization.mp4"
+            vid_base = os.path.basename(state["visualization_video"])
+            visualization_path = f"/output/{session_name}/{vid_base}"
         socketio.emit("pipeline_complete", {
             "success": True,
             "session_name": session_name,
@@ -210,6 +220,7 @@ def start_pipeline():
     global _processing_thread, _is_processing
     data = request.get_json(force=True)
     video_path = data.get('video_path', '')
+    skeleton_only = data.get('skeleton_only', False)
 
     if not video_path or not os.path.isfile(video_path):
         return jsonify({'error': f'Video not found: {video_path}'}), 400
@@ -228,7 +239,7 @@ def start_pipeline():
     _is_processing = True
     _processing_thread = threading.Thread(
         target=run_pipeline,
-        args=(video_path, output_dir),
+        args=(video_path, output_dir, skeleton_only),
         daemon=True
     )
     _processing_thread.start()

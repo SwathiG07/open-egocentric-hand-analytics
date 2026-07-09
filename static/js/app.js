@@ -775,10 +775,11 @@ document.addEventListener("DOMContentLoaded", () => {
         log("Webcam clip uploaded: " + uploadRes.filename, "success");
       }
 
+      const skeletonOnly = document.getElementById("chk-skeleton-only").checked;
       const startRes = await fetch("/start_pipeline", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({ video_path: videoPath })
+        body: JSON.stringify({ video_path: videoPath, skeleton_only: skeletonOnly })
       }).then(r => r.json());
       if (startRes.error) {
         log("Start failed: " + startRes.error, "error");

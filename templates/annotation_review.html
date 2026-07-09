@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Annotation Reviewer — Open Hand Intelligence</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3350;
+    --accent: #4f8ef7;
+    --accent2: #00e864;
+    --danger: #ff4757;
+    --warn: #ffa502;
+    --text: #e2e8f0;
+    --text-dim: #8892b0;
+    --radius: 8px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 14px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  .header-logo { font-size: 16px; font-weight: 700; color: var(--accent); letter-spacing: -0.3px; }
+  .header-sub  { color: var(--text-dim); font-size: 12px; }
+  .header-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+  /* ── Layout ── */
+  .layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .sidebar-section {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  select, input[type=number] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 10px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+
+  /* Frame list */
+  .frame-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+  .frame-list::-webkit-scrollbar { width: 4px; }
+  .frame-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .frame-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: background 0.1s;
+    font-size: 12px;
+  }
+  .frame-item:hover { background: var(--surface2); }
+  .frame-item.active { border-left-color: var(--accent); background: var(--surface2); }
+  .frame-item.reviewed { border-left-color: var(--accent2); }
+  .frame-badge {
+    margin-left: auto;
+    font-size: 10px;
+    background: var(--surface2);
+    border-radius: 9px;
+    padding: 1px 6px;
+    color: var(--text-dim);
+  }
+  .frame-badge.has-obj { background: #1a3a5c; color: var(--accent); }
+  .frame-badge.reviewed { background: #0d3324; color: var(--accent2); }
+
+  /* ── Canvas area ── */
+  .canvas-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #0a0c14;
+    position: relative;
+  }
+  .canvas-toolbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .tool-group {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .tool-group + .tool-group { border-left: 1px solid var(--border); padding-left: 10px; }
+
+  .btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #2a3050; border-color: var(--accent); }
+  .btn.active { background: #1c3a6e; border-color: var(--accent); color: var(--accent); }
+  .btn.danger { border-color: var(--danger); color: var(--danger); }
+  .btn.danger:hover { background: #3a1220; }
+  .btn.success { border-color: var(--accent2); color: var(--accent2); }
+  .btn.success:hover { background: #0d3324; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .kbd {
+    font-size: 9px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0 4px;
+    color: var(--text-dim);
+  }
+
+  .canvas-wrap {
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    position: relative;
+  }
+  canvas#annotCanvas {
+    cursor: crosshair;
+    display: block;
+    box-shadow: 0 4px 32px rgba(0,0,0,0.6);
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 4px;
+  }
+
+  .nav-bar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .progress-bar {
+    flex: 1;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+  .progress-text { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+
+  /* ── Right panel ── */
+  .right-panel {
+    width: 220px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .panel-section {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+
+  .class-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    border: 1px solid transparent;
+    transition: all 0.12s;
+    margin-bottom: 3px;
+  }
+  .class-pill:hover { background: var(--surface2); }
+  .class-pill.selected { background: var(--surface2); border-color: var(--border); }
+  .class-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .class-key {
+    margin-left: auto;
+    font-size: 9px;
+    color: var(--text-dim);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0 4px;
+  }
+
+  /* Object list */
+  .obj-list { flex: 1; overflow-y: auto; padding: 4px 0; }
+  .obj-list::-webkit-scrollbar { width: 4px; }
+  .obj-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .obj-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-size: 12px;
+    border-left: 3px solid transparent;
+    transition: background 0.1s;
+  }
+  .obj-item:hover { background: var(--surface2); }
+  .obj-item.selected { background: var(--surface2); border-left-color: var(--accent); }
+  .obj-item .obj-conf { font-size: 10px; color: var(--text-dim); margin-left: auto; }
+  .obj-delete {
+    width: 16px; height: 16px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 3px;
+    color: var(--text-dim);
+    font-size: 10px;
+    opacity: 0;
+    transition: opacity 0.1s;
+  }
+  .obj-item:hover .obj-delete { opacity: 1; }
+  .obj-delete:hover { color: var(--danger); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 18px;
+    font-size: 13px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+  .toast.ok  { border-color: var(--accent2); color: var(--accent2); }
+  .toast.err { border-color: var(--danger);  color: var(--danger);  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 12px;
+    color: var(--text-dim);
+  }
+  .empty-icon { font-size: 40px; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .stat-box {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 8px;
+    text-align: center;
+  }
+  .stat-val { font-size: 18px; font-weight: 700; color: var(--accent); }
+  .stat-lbl { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+
+  #exportBtn { width: 100%; justify-content: center; margin-top: 8px; }
+  #restoreBtn { width: 100%; justify-content: center; margin-top: 4px; }
+
+  .no-session { color: var(--text-dim); font-size: 13px; padding: 12px; text-align: center; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div>
+    <div class="header-logo">🔍 Annotation Reviewer</div>
+    <div class="header-sub">Open Hand Intelligence — Label Correction Tool</div>
+  </div>
+  <div class="header-right">
+    <span id="modeLabel" style="font-size:11px;color:var(--text-dim)">Select tool on canvas</span>
+    <button class="btn" onclick="showShortcuts()">⌨ Shortcuts</button>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- Left sidebar: session + frame list -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Session</div>
+      <select id="sessionSelect" onchange="loadSession(this.value)">
+        <option value="">— loading sessions… —</option>
+      </select>
+    </div>
+
+    <div class="sidebar-section" id="sessionStats" style="display:none">
+      <div class="sidebar-label">Stats</div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-val" id="statTotal">0</div><div class="stat-lbl">Frames</div></div>
+        <div class="stat-box"><div class="stat-val" id="statWithObj">0</div><div class="stat-lbl">With objects</div></div>
+        <div class="stat-box"><div class="stat-val" id="statReviewed">0</div><div class="stat-lbl">Reviewed</div></div>
+        <div class="stat-box"><div class="stat-val" id="statClasses">0</div><div class="stat-lbl">Classes</div></div>
+      </div>
+    </div>
+
+    <div class="sidebar-section" style="padding:8px 12px; display:flex; gap:6px; align-items:center;">
+      <input type="number" id="jumpInput" placeholder="Frame #" min="0" style="width:90px"
+             onkeydown="if(event.key==='Enter') jumpToFrame()" />
+      <button class="btn" onclick="jumpToFrame()" style="padding:5px 10px">Go</button>
+    </div>
+
+    <div class="sidebar-label" style="padding:8px 14px 4px; margin:0">Frames</div>
+    <div class="frame-list" id="frameList">
+      <div class="no-session">Select a session above</div>
+    </div>
+  </div>
+
+  <!-- Canvas -->
+  <div class="canvas-area">
+    <div class="canvas-toolbar">
+      <div class="tool-group">
+        <button class="btn active" id="toolSelect" onclick="setTool('select')" title="Select / move boxes">
+          ↖ Select <span class="kbd">V</span>
+        </button>
+        <button class="btn" id="toolDraw" onclick="setTool('draw')" title="Draw new bounding box">
+          ✚ Draw <span class="kbd">D</span>
+        </button>
+      </div>
+
+      <div class="tool-group">
+        <button class="btn" onclick="navFrame(-1)">◀ Prev <span class="kbd">A</span></button>
+        <span id="frameLabel" style="font-size:12px;color:var(--text-dim);white-space:nowrap">—</span>
+        <button class="btn" onclick="navFrame(1)">Next ▶ <span class="kbd">D</span></button>
+      </div>
+
+      <div class="tool-group">
+        <button class="btn danger" id="deleteBtn" onclick="deleteSelected()" disabled>
+          🗑 Delete <span class="kbd">Del</span>
+        </button>
+        <button class="btn" id="relabelBtn" onclick="relabelSelected()" disabled>
+          ✏ Relabel <span class="kbd">R</span>
+        </button>
+      </div>
+
+      <div class="tool-group" style="margin-left:auto">
+        <button class="btn success" onclick="saveFrame()" id="saveBtn">
+          💾 Save <span class="kbd">S</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">🎬</div>
+        <div>Select a session and click a frame to start reviewing</div>
+      </div>
+      <canvas id="annotCanvas" style="display:none"></canvas>
+    </div>
+
+    <div class="nav-bar">
+      <button class="btn" onclick="navFrame(-1)" style="padding:4px 8px">◀</button>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+      <button class="btn" onclick="navFrame(1)" style="padding:4px 8px">▶</button>
+      <span class="progress-text" id="progressText">0 / 0 reviewed</span>
+    </div>
+  </div>
+
+  <!-- Right panel: classes + objects -->
+  <div class="right-panel">
+    <div class="panel-section">
+      <div class="panel-title">Classes <span style="color:var(--text-dim);font-weight:400">(click to set)</span></div>
+      <div id="classList"></div>
+    </div>
+
+    <div class="panel-section" style="border-bottom:none; flex:1; display:flex; flex-direction:column; overflow:hidden; padding-bottom:0;">
+      <div class="panel-title">Objects in frame</div>
+      <div class="obj-list" id="objList">
+        <div style="color:var(--text-dim);font-size:12px;padding:4px 0">No frame loaded</div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Export</div>
+      <button class="btn success" id="exportBtn" onclick="exportLabels()" disabled>
+        📦 Export YOLO labels
+      </button>
+      <button class="btn danger" id="restoreBtn" onclick="restoreOriginal()" disabled style="margin-top:4px">
+        ↩ Restore originals
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+const state = {
+  session: null,
+  frames: [],          // [{frame_id, total_objects, classes}]
+  frameIdx: 0,         // index into state.frames
+  currentFrame: null,  // full frame data from API
+  objects: [],         // working copy of objects for current frame
+  selectedObjIdx: -1,
+  tool: 'select',      // 'select' | 'draw'
+  activeClass: null,   // currently selected class name
+  classColors: {},
+  classList: [],
+  reviewed: new Set(),
+  dirty: false,
+  // Drawing state
+  drawing: false,
+  drawStart: null,
+  drawRect: null,
+  // Dragging state
+  dragging: false,
+  dragObjIdx: -1,
+  dragOffsetX: 0,
+  dragOffsetY: 0,
+  // Resize state
+  resizing: false,
+  resizeObjIdx: -1,
+  resizeHandle: null,
+  // Canvas scale
+  scaleX: 1,
+  scaleY: 1,
+};
+
+const canvas  = document.getElementById('annotCanvas');
+const ctx     = canvas.getContext('2d');
+let bgImage   = null;  // HTMLImageElement
+
+const HANDLE_SIZE = 8;
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  fetchSessions();
+  setupKeyboard();
+});
+
+// ── Sessions ──────────────────────────────────────────────────────────────────
+async function fetchSessions() {
+  const res  = await fetch('/api/annotate/sessions');
+  const data = await res.json();
+  const sel  = document.getElementById('sessionSelect');
+  sel.innerHTML = '<option value="">— pick a session —</option>';
+  (data.sessions || []).forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.name;
+    opt.textContent = `${s.name} (${s.total_frames} frames)`;
+    sel.appendChild(opt);
+  });
+}
+
+async function loadSession(name) {
+  if (!name) return;
+  state.session = name;
+  state.reviewed.clear();
+  state.frames = [];
+  state.frameIdx = 0;
+
+  const res  = await fetch(`/api/annotate/frames/${name}`);
+  const data = await res.json();
+  if (data.error) { toast(data.error, 'err'); return; }
+
+  state.frames     = data.frames;
+  state.classColors = data.class_colors || {};
+  state.classList  = data.classes || [];
+  if (!state.activeClass) state.activeClass = state.classList[0] || null;
+
+  renderClassList();
+  renderFrameList();
+
+  // Show stats
+  document.getElementById('sessionStats').style.display = '';
+  document.getElementById('statTotal').textContent    = data.total_frames;
+  document.getElementById('statWithObj').textContent  = data.frames.filter(f => f.total_objects > 0).length;
+  document.getElementById('statClasses').textContent  = data.frames.reduce((s,f)=>new Set([...s,...f.classes]), new Set()).size;
+  updateReviewedStat();
+
+  document.getElementById('exportBtn').disabled   = false;
+  document.getElementById('restoreBtn').disabled  = false;
+
+  if (state.frames.length > 0) loadFrame(0);
+}
+
+// ── Frame loading ─────────────────────────────────────────────────────────────
+async function loadFrame(idx) {
+  if (!state.session || idx < 0 || idx >= state.frames.length) return;
+  if (state.dirty) {
+    await saveFrame(true);
+  }
+  state.frameIdx     = idx;
+  state.selectedObjIdx = -1;
+  state.dirty        = false;
+
+  const fInfo = state.frames[idx];
+  const res   = await fetch(`/api/annotate/frame/${state.session}/${fInfo.frame_id}`);
+  const data  = await res.json();
+  if (data.error) { toast(data.error, 'err'); return; }
+
+  state.currentFrame = data;
+  state.objects      = JSON.parse(JSON.stringify(data.objects || []));
+
+  // Load image
+  const img = new Image();
+  img.onload = () => {
+    bgImage = img;
+    resizeCanvas(data.frame_width, data.frame_height);
+    draw();
+  };
+  img.src = `data:image/jpeg;base64,${data.image_b64}`;
+
+  document.getElementById('emptyState').style.display = 'none';
+  canvas.style.display = 'block';
+
+  updateFrameLabel();
+  renderObjList();
+  renderFrameList();
+  updateNavBtns();
+}
+
+function resizeCanvas(fw, fh) {
+  const wrap = document.getElementById('canvasWrap');
+  const maxW = wrap.clientWidth  - 40;
+  const maxH = wrap.clientHeight - 40;
+  const scale = Math.min(maxW / fw, maxH / fh, 1);
+  canvas.width  = Math.round(fw * scale);
+  canvas.height = Math.round(fh * scale);
+  state.scaleX  = canvas.width  / fw;
+  state.scaleY  = canvas.height / fh;
+}
+
+// ── Draw ──────────────────────────────────────────────────────────────────────
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (bgImage) ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
+
+  state.objects.forEach((obj, i) => {
+    const bbox    = obj.bounding_box;
+    const color   = state.classColors[obj.class_name] || '#aaa';
+    const selected = i === state.selectedObjIdx;
+    const x1 = bbox.x1 * state.scaleX;
+    const y1 = bbox.y1 * state.scaleY;
+    const x2 = bbox.x2 * state.scaleX;
+    const y2 = bbox.y2 * state.scaleY;
+
+    // Box
+    ctx.strokeStyle = color;
+    ctx.lineWidth   = selected ? 2.5 : 1.5;
+    if (selected) {
+      ctx.setLineDash([]);
+    } else {
+      ctx.setLineDash([]);
+    }
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+    // Fill (semi-transparent when selected)
+    ctx.fillStyle = hexToRgba(color, selected ? 0.15 : 0.05);
+    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+
+    // Label
+    const label = `${obj.class_name} ${(obj.confidence * 100).toFixed(0)}%` +
+                  (obj.manually_reviewed ? ' ✓' : '');
+    ctx.font = 'bold 11px Inter, system-ui, sans-serif';
+    const tw = ctx.measureText(label).width;
+    const lx = x1;
+    const ly = y1 > 16 ? y1 - 4 : y2 + 14;
+    ctx.fillStyle = color;
+    ctx.fillRect(lx - 1, ly - 12, tw + 8, 15);
+    ctx.fillStyle = '#000';
+    ctx.fillText(label, lx + 3, ly);
+
+    // Resize handles (selected only)
+    if (selected) {
+      drawHandles(x1, y1, x2, y2, color);
+    }
+  });
+
+  // In-progress drawing rect
+  if (state.drawing && state.drawRect) {
+    const r = state.drawRect;
+    const color = state.classColors[state.activeClass] || '#4f8ef7';
+    ctx.strokeStyle = color;
+    ctx.lineWidth   = 1.5;
+    ctx.setLineDash([5, 3]);
+    ctx.strokeRect(r.x, r.y, r.w, r.h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = hexToRgba(color, 0.08);
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+  }
+}
+
+function drawHandles(x1, y1, x2, y2, color) {
+  const hs = HANDLE_SIZE;
+  const corners = [
+    {x: x1, y: y1, cursor: 'nw-resize'},
+    {x: x2, y: y1, cursor: 'ne-resize'},
+    {x: x1, y: y2, cursor: 'sw-resize'},
+    {x: x2, y: y2, cursor: 'se-resize'},
+  ];
+  ctx.fillStyle = color;
+  corners.forEach(c => {
+    ctx.fillRect(c.x - hs/2, c.y - hs/2, hs, hs);
+  });
+}
+
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+// ── Canvas events ─────────────────────────────────────────────────────────────
+canvas.addEventListener('mousedown', onMouseDown);
+canvas.addEventListener('mousemove', onMouseMove);
+canvas.addEventListener('mouseup',   onMouseUp);
+canvas.addEventListener('dblclick',  onDblClick);
+
+function canvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    cx: (e.clientX - rect.left),
+    cy: (e.clientY - rect.top),
+    fx: (e.clientX - rect.left) / state.scaleX,
+    fy: (e.clientY - rect.top)  / state.scaleY,
+  };
+}
+
+function onMouseDown(e) {
+  if (!state.currentFrame) return;
+  const {cx, cy, fx, fy} = canvasCoords(e);
+
+  if (state.tool === 'draw') {
+    state.drawing  = true;
+    state.drawStart = {cx, cy};
+    state.drawRect  = {x: cx, y: cy, w: 0, h: 0};
+    return;
+  }
+
+  // Select tool — check resize handles first (if selected obj exists)
+  if (state.selectedObjIdx >= 0) {
+    const handle = getHandleAt(cx, cy, state.selectedObjIdx);
+    if (handle) {
+      state.resizing     = true;
+      state.resizeObjIdx = state.selectedObjIdx;
+      state.resizeHandle = handle;
+      return;
+    }
+  }
+
+  // Hit test objects (back-to-front)
+  let hit = -1;
+  for (let i = state.objects.length - 1; i >= 0; i--) {
+    const b = state.objects[i].bounding_box;
+    if (fx >= b.x1 && fx <= b.x2 && fy >= b.y1 && fy <= b.y2) {
+      hit = i; break;
+    }
+  }
+
+  if (hit >= 0) {
+    selectObj(hit);
+    state.dragging    = true;
+    state.dragObjIdx  = hit;
+    const b = state.objects[hit].bounding_box;
+    state.dragOffsetX = fx - b.x1;
+    state.dragOffsetY = fy - b.y1;
+    canvas.style.cursor = 'grab';
+  } else {
+    selectObj(-1);
+  }
+}
+
+function onMouseMove(e) {
+  if (!state.currentFrame) return;
+  const {cx, cy, fx, fy} = canvasCoords(e);
+
+  if (state.drawing) {
+    const dx = cx - state.drawStart.cx;
+    const dy = cy - state.drawStart.cy;
+    state.drawRect = {
+      x: dx >= 0 ? state.drawStart.cx : cx,
+      y: dy >= 0 ? state.drawStart.cy : cy,
+      w: Math.abs(dx),
+      h: Math.abs(dy),
+    };
+    draw();
+    return;
+  }
+
+  if (state.dragging && state.dragObjIdx >= 0) {
+    const obj  = state.objects[state.dragObjIdx];
+    const b    = obj.bounding_box;
+    const fw   = state.currentFrame.frame_width;
+    const fh   = state.currentFrame.frame_height;
+    const bw   = b.x2 - b.x1;
+    const bh   = b.y2 - b.y1;
+    let nx1 = Math.round(fx - state.dragOffsetX);
+    let ny1 = Math.round(fy - state.dragOffsetY);
+    nx1 = Math.max(0, Math.min(fw - bw, nx1));
+    ny1 = Math.max(0, Math.min(fh - bh, ny1));
+    b.x1 = nx1; b.y1 = ny1;
+    b.x2 = nx1 + bw; b.y2 = ny1 + bh;
+    b.cx = nx1 + Math.round(bw/2);
+    b.cy = ny1 + Math.round(bh/2);
+    b.width = bw; b.height = bh;
+    state.dirty = true;
+    draw();
+    return;
+  }
+
+  if (state.resizing && state.resizeObjIdx >= 0) {
+    const obj = state.objects[state.resizeObjIdx];
+    const b   = obj.bounding_box;
+    const fw  = state.currentFrame.frame_width;
+    const fh  = state.currentFrame.frame_height;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
+    const h = state.resizeHandle;
+    if (h.includes('n')) b.y1 = clamp(fy, 0, b.y2 - 5);
+    if (h.includes('s')) b.y2 = clamp(fy, b.y1 + 5, fh);
+    if (h.includes('w')) b.x1 = clamp(fx, 0, b.x2 - 5);
+    if (h.includes('e')) b.x2 = clamp(fx, b.x1 + 5, fw);
+    b.cx = Math.round((b.x1 + b.x2) / 2);
+    b.cy = Math.round((b.y1 + b.y2) / 2);
+    b.width  = b.x2 - b.x1;
+    b.height = b.y2 - b.y1;
+    state.dirty = true;
+    draw();
+    return;
+  }
+
+  // Update cursor
+  if (state.tool === 'select' && state.selectedObjIdx >= 0) {
+    const h = getHandleAt(cx, cy, state.selectedObjIdx);
+    if (h) {
+      const cursors = {nw: 'nw-resize', ne: 'ne-resize', sw: 'sw-resize', se: 'se-resize'};
+      canvas.style.cursor = cursors[h] || 'pointer';
+      return;
+    }
+  }
+  canvas.style.cursor = state.tool === 'draw' ? 'crosshair' : 'default';
+}
+
+function onMouseUp(e) {
+  canvas.style.cursor = state.tool === 'draw' ? 'crosshair' : 'default';
+
+  if (state.drawing && state.drawRect) {
+    const r = state.drawRect;
+    if (r.w > 10 && r.h > 10) {
+      const fw = state.currentFrame.frame_width;
+      const fh = state.currentFrame.frame_height;
+      const x1 = Math.round(r.x / state.scaleX);
+      const y1 = Math.round(r.y / state.scaleY);
+      const x2 = Math.round((r.x + r.w) / state.scaleX);
+      const y2 = Math.round((r.y + r.h) / state.scaleY);
+      const cls = state.activeClass || state.classList[0] || 'other';
+      const newObj = {
+        object_id: state.objects.length,
+        class_id: -1,
+        class_name: cls,
+        confidence: 1.0,
+        detection_quality: 'high',
+        manipulation_relevant: true,
+        manually_reviewed: true,
+        bounding_box: {
+          x1, y1, x2, y2,
+          cx: Math.round((x1+x2)/2), cy: Math.round((y1+y2)/2),
+          width: x2-x1, height: y2-y1
+        },
+      };
+      state.objects.push(newObj);
+      selectObj(state.objects.length - 1);
+      state.dirty = true;
+      renderObjList();
+    }
+    state.drawing   = false;
+    state.drawRect  = null;
+  }
+
+  state.dragging   = false;
+  state.dragObjIdx = -1;
+  state.resizing   = false;
+  state.resizeObjIdx = -1;
+  state.resizeHandle = null;
+  draw();
+}
+
+function onDblClick(e) {
+  // Double-click on object → open relabel
+  const {fx, fy} = canvasCoords(e);
+  for (let i = state.objects.length - 1; i >= 0; i--) {
+    const b = state.objects[i].bounding_box;
+    if (fx >= b.x1 && fx <= b.x2 && fy >= b.y1 && fy <= b.y2) {
+      selectObj(i);
+      relabelSelected();
+      return;
+    }
+  }
+}
+
+function getHandleAt(cx, cy, idx) {
+  if (idx < 0 || idx >= state.objects.length) return null;
+  const b  = state.objects[idx].bounding_box;
+  const hs = HANDLE_SIZE + 2;
+  const corners = [
+    {h:'nw', x: b.x1 * state.scaleX, y: b.y1 * state.scaleY},
+    {h:'ne', x: b.x2 * state.scaleX, y: b.y1 * state.scaleY},
+    {h:'sw', x: b.x1 * state.scaleX, y: b.y2 * state.scaleY},
+    {h:'se', x: b.x2 * state.scaleX, y: b.y2 * state.scaleY},
+  ];
+  for (const c of corners) {
+    if (Math.abs(cx - c.x) <= hs && Math.abs(cy - c.y) <= hs) return c.h;
+  }
+  return null;
+}
+
+// ── Selection & object actions ────────────────────────────────────────────────
+function selectObj(idx) {
+  state.selectedObjIdx = idx;
+  document.getElementById('deleteBtn').disabled = idx < 0;
+  document.getElementById('relabelBtn').disabled = idx < 0;
+  renderObjList();
+  draw();
+}
+
+function deleteSelected() {
+  if (state.selectedObjIdx < 0) return;
+  state.objects.splice(state.selectedObjIdx, 1);
+  selectObj(-1);
+  state.dirty = true;
+  renderObjList();
+  draw();
+}
+
+function relabelSelected() {
+  if (state.selectedObjIdx < 0) return;
+  const obj = state.objects[state.selectedObjIdx];
+  const newCls = prompt(
+    `Relabel "${obj.class_name}" to:\n${state.classList.join(', ')}`,
+    obj.class_name
+  );
+  if (newCls && state.classList.includes(newCls)) {
+    obj.class_name = newCls;
+    obj.manually_reviewed = true;
+    state.dirty = true;
+    renderObjList();
+    draw();
+    toast(`Relabeled → ${newCls}`, 'ok');
+  } else if (newCls) {
+    toast(`Unknown class: "${newCls}"`, 'err');
+  }
+}
+
+// ── Save ──────────────────────────────────────────────────────────────────────
+async function saveFrame(silent = false) {
+  if (!state.session || !state.currentFrame) return;
+  const fid = state.currentFrame.frame_id;
+  const res = await fetch(`/api/annotate/save/${state.session}/${fid}`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({objects: state.objects}),
+  });
+  const data = await res.json();
+  if (data.success) {
+    state.dirty = false;
+    state.reviewed.add(fid);
+    if (!silent) toast(`Saved ${data.objects_saved} objects`, 'ok');
+    renderFrameList();
+    updateReviewedStat();
+    updateNavBtns();
+    // Sync frame list counts
+    const fi = state.frames[state.frameIdx];
+    if (fi) {
+      fi.total_objects = state.objects.length;
+      fi.classes = [...new Set(state.objects.map(o => o.class_name))];
+    }
+  } else {
+    if (!silent) toast('Save failed', 'err');
+  }
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function navFrame(delta) {
+  const ni = state.frameIdx + delta;
+  if (ni >= 0 && ni < state.frames.length) loadFrame(ni);
+}
+
+function jumpToFrame() {
+  const val = parseInt(document.getElementById('jumpInput').value);
+  if (isNaN(val)) return;
+  const idx = state.frames.findIndex(f => f.frame_id === val);
+  if (idx >= 0) loadFrame(idx);
+  else toast(`Frame ${val} not found`, 'err');
+}
+
+function updateNavBtns() {
+  const total  = state.frames.length;
+  const cur    = state.frameIdx;
+  const reviewed = state.reviewed.size;
+  document.getElementById('progressFill').style.width = total ? `${(reviewed/total)*100}%` : '0%';
+  document.getElementById('progressText').textContent = `${reviewed} / ${total} reviewed`;
+}
+
+function updateFrameLabel() {
+  const f = state.frames[state.frameIdx];
+  const fid = f ? f.frame_id : '—';
+  const ts  = state.currentFrame ? (state.currentFrame.timestamp_ms / 1000).toFixed(2) + 's' : '';
+  document.getElementById('frameLabel').textContent =
+    `Frame ${fid}  ${ts}  [${state.frameIdx + 1} / ${state.frames.length}]`;
+}
+
+// ── Rendering helpers ─────────────────────────────────────────────────────────
+function renderClassList() {
+  const el = document.getElementById('classList');
+  el.innerHTML = '';
+  state.classList.forEach((cls, i) => {
+    const div = document.createElement('div');
+    div.className = 'class-pill' + (cls === state.activeClass ? ' selected' : '');
+    div.innerHTML = `
+      <div class="class-dot" style="background:${state.classColors[cls]||'#888'}"></div>
+      <span>${cls}</span>
+      <span class="class-key">${i < 9 ? i+1 : '—'}</span>
+    `;
+    div.onclick = () => { state.activeClass = cls; renderClassList(); };
+    el.appendChild(div);
+  });
+}
+
+function renderFrameList() {
+  const el = document.getElementById('frameList');
+  el.innerHTML = '';
+  state.frames.forEach((f, i) => {
+    const isActive   = i === state.frameIdx;
+    const isReviewed = state.reviewed.has(f.frame_id);
+    const div = document.createElement('div');
+    div.className = 'frame-item' + (isActive ? ' active' : '') + (isReviewed ? ' reviewed' : '');
+    div.innerHTML = `
+      <span style="font-variant-numeric:tabular-nums">${f.frame_id}</span>
+      <span style="color:var(--text-dim);font-size:10px">${(f.timestamp_ms||0/1000).toFixed(1)}s</span>
+      <span class="frame-badge ${isReviewed ? 'reviewed' : f.total_objects > 0 ? 'has-obj' : ''}">
+        ${isReviewed ? '✓' : f.total_objects}
+      </span>
+    `;
+    div.onclick = () => loadFrame(i);
+    el.appendChild(div);
+    if (isActive) setTimeout(() => div.scrollIntoView({block:'nearest'}), 0);
+  });
+}
+
+function renderObjList() {
+  const el = document.getElementById('objList');
+  el.innerHTML = '';
+  if (!state.objects.length) {
+    el.innerHTML = '<div style="color:var(--text-dim);font-size:12px;padding:4px 0">No objects in frame</div>';
+    return;
+  }
+  state.objects.forEach((obj, i) => {
+    const div = document.createElement('div');
+    div.className = 'obj-item' + (i === state.selectedObjIdx ? ' selected' : '');
+    const color = state.classColors[obj.class_name] || '#888';
+    div.innerHTML = `
+      <div class="class-dot" style="background:${color}"></div>
+      <span>${obj.class_name}</span>
+      ${obj.manually_reviewed ? '<span title="Manually reviewed" style="font-size:10px;color:var(--accent2)">✓</span>' : ''}
+      <span class="obj-conf">${(obj.confidence*100).toFixed(0)}%</span>
+      <span class="obj-delete" onclick="deleteObj(${i},event)">✕</span>
+    `;
+    div.onclick = (e) => { if (!e.target.classList.contains('obj-delete')) selectObj(i); };
+    el.appendChild(div);
+  });
+}
+
+function deleteObj(i, e) {
+  e.stopPropagation();
+  state.objects.splice(i, 1);
+  if (state.selectedObjIdx === i) selectObj(-1);
+  else if (state.selectedObjIdx > i) state.selectedObjIdx--;
+  state.dirty = true;
+  renderObjList();
+  draw();
+}
+
+function updateReviewedStat() {
+  document.getElementById('statReviewed').textContent = state.reviewed.size;
+}
+
+// ── Tool selection ────────────────────────────────────────────────────────────
+function setTool(t) {
+  state.tool = t;
+  document.getElementById('toolSelect').classList.toggle('active', t === 'select');
+  document.getElementById('toolDraw').classList.toggle('active', t === 'draw');
+  canvas.style.cursor = t === 'draw' ? 'crosshair' : 'default';
+  document.getElementById('modeLabel').textContent =
+    t === 'draw' ? 'Draw mode — drag to create box' : 'Select mode — click to select, drag to move';
+}
+
+// ── Export / Restore ──────────────────────────────────────────────────────────
+async function exportLabels() {
+  if (!state.session) return;
+  const res  = await fetch(`/api/annotate/export_training/${state.session}`);
+  const data = await res.json();
+  if (data.success) {
+    toast(`Exported ${data.frames_exported} frames → ${data.label_dir}`, 'ok');
+    alert(`✅ YOLO labels exported!\n\nLabel dir : ${data.label_dir}\nYAML file  : ${data.yaml_path}\n\nNext step:\n  python patches/finetune_yolo_bangles.py --step train`);
+  } else {
+    toast(data.error || 'Export failed', 'err');
+  }
+}
+
+async function restoreOriginal() {
+  if (!state.session) return;
+  if (!confirm('This will restore the original (pre-review) annotations. All your corrections will be lost. Continue?')) return;
+  const res  = await fetch(`/api/annotate/restore/${state.session}`, {method:'POST'});
+  const data = await res.json();
+  if (data.success) {
+    toast('Restored original annotations', 'ok');
+    state.reviewed.clear();
+    loadSession(state.session);
+  } else {
+    toast(data.error || 'Restore failed', 'err');
+  }
+}
+
+// ── Keyboard shortcuts ────────────────────────────────────────────────────────
+function setupKeyboard() {
+  window.addEventListener('keydown', e => {
+    // Ignore shortcuts when typing in input fields
+    if (['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+
+    if (e.key === 'ArrowRight' || e.key === 'n') { navFrame(1); return; }
+    if (e.key === 'ArrowLeft'  || e.key === 'p') { navFrame(-1); return; }
+    if (e.key === 'v' || e.key === 'V') { setTool('select'); return; }
+    if (e.key === 'd' && !e.metaKey && !e.ctrlKey) { setTool('draw'); return; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { deleteSelected(); return; }
+    if (e.key === 'r' || e.key === 'R') { relabelSelected(); return; }
+    if ((e.key === 's' || e.key === 'S') && !e.metaKey && !e.ctrlKey) { saveFrame(); return; }
+    if (e.key === 'Escape') { selectObj(-1); return; }
+    // Number keys → set active class
+    const num = parseInt(e.key);
+    if (num >= 1 && num <= state.classList.length) {
+      state.activeClass = state.classList[num - 1];
+      // If an object is selected, relabel it
+      if (state.selectedObjIdx >= 0) {
+        state.objects[state.selectedObjIdx].class_name = state.activeClass;
+        state.objects[state.selectedObjIdx].manually_reviewed = true;
+        state.dirty = true;
+        renderObjList();
+        draw();
+        toast(`Relabeled → ${state.activeClass}`, 'ok');
+      }
+      renderClassList();
+    }
+  });
+}
+
+function showShortcuts() {
+  alert(`Keyboard Shortcuts
+─────────────────────────────
+V           Select tool
+D           Draw tool (drag to create box)
+Arrow →  /  N     Next frame
+Arrow ←  /  P     Previous frame
+S           Save current frame
+R           Relabel selected object
+Delete      Delete selected object
+Escape      Deselect
+1–9         Set active class (also relabels if obj selected)
+
+Mouse (Select tool)
+─────────────────────────────
+Click         Select object
+Drag object   Move bounding box
+Drag corner   Resize bounding box
+Double-click  Open relabel dialog
+Click empty   Deselect
+
+Mouse (Draw tool)
+─────────────────────────────
+Drag          Draw new bounding box
+              (uses currently selected class)
+`);
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+let toastTimer = null;
+function toast(msg, type = 'ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className   = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
